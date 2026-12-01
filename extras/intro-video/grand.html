@@ -1,0 +1,279 @@
+<!doctype html>
+<!--
+  The grand Jellyfin intro, made for the pre-rendered video (no live-performance limits).
+  render.cjs loads this page (with the logo paths and the soundtrack injected by build.py),
+  calls setupScene(), pauses every animation and steps through them frame by frame.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  * { box-sizing: border-box; }
+  #stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 100% at 50% 40%, #0a0b1e 0%, #04050c 60%, #000 100%); font-family: "Inter Display", Inter, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; }
+  #world { position: absolute; inset: 0; transform-origin: 50% 46%; }
+
+  /* ---------- atmosphere ---------- */
+  #aurora { position: absolute; inset: -20%; filter: blur(110px) saturate(120%); opacity: 0; }
+  #aurora i { position: absolute; border-radius: 50%; mix-blend-mode: screen; }
+  #vignette { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 90% at 50% 45%, transparent 45%, rgba(0,0,0,.55) 75%, #000 100%); }
+  #dust i { position: absolute; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle, rgba(255,255,255,.75) 0%, rgba(210,200,255,.25) 35%, transparent 70%); }
+
+  /* ---------- glass slabs behind the logo ---------- */
+  #slabs { position: absolute; left: 50%; top: 46%; width: 0; height: 0; perspective: 1500px; transform-style: preserve-3d; }
+  .slab { position: absolute; left: -8vmin; top: -27vmin; width: 16vmin; height: 46vmin; border-radius: 2.8vmin; opacity: 0;
+    background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.03) 45%, rgba(170,140,255,.04) 70%, rgba(0,164,220,.06));
+    -webkit-backdrop-filter: blur(28px) saturate(125%) brightness(1.08); backdrop-filter: blur(28px) saturate(125%) brightness(1.08);
+    border: 1px solid rgba(255,255,255,.2);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 1px 0 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.08), 0 40px 90px rgba(0,0,0,.55);
+    overflow: hidden; }
+  .slab b { position: absolute; top: -20%; bottom: -20%; width: 45%; left: -60%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-18deg); }
+
+  /* ---------- light streaks ---------- */
+  #streaks { position: absolute; left: 50%; top: 46%; width: 0; height: 0; }
+  #streaks i { position: absolute; left: 0; top: 0; width: 44px; height: 3px; border-radius: 3px; opacity: 0;
+    offset-anchor: 100% 50%; offset-rotate: auto;
+    background: linear-gradient(to right, transparent, color-mix(in srgb, var(--c) 55%, transparent) 50%, var(--c) 85%, #fff);
+    filter: drop-shadow(0 0 6px var(--c)); }
+
+  /* ---------- the logo ---------- */
+  #logo { position: absolute; left: 50%; top: 46%; width: 36vmin; height: 36vmin; margin: -20vmin 0 0 -18vmin; }
+  #logo > * { position: absolute; inset: 0; }
+  .px { width: 512px; height: 512px; transform-origin: 0 0; } /* 512-unit layer, scaled to the logo box */
+  #frost { -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(1.25); backdrop-filter: blur(16px) saturate(180%) brightness(1.25);
+    background: linear-gradient(140deg, rgba(190,120,230,.62) 0%, rgba(120,110,230,.45) 45%, rgba(0,170,225,.6) 100%); opacity: 0; }
+  #trace path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  #glow { filter: blur(22px); opacity: 0; }
+  #sheen { opacity: 1; }
+
+  /* ---------- flare and ring ---------- */
+  #flare { position: absolute; left: 50%; top: 46%; width: 150vw; height: 1.4vmin; margin: -.7vmin 0 0 -75vw; opacity: 0; border-radius: 50%;
+    background: radial-gradient(50% 50% at 50% 50%, #fff 0%, rgba(160,220,255,.9) 18%, rgba(110,150,255,.35) 45%, transparent 75%);
+    filter: blur(1.5px); }
+  #flare2 { position: absolute; left: 50%; top: 46%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; border-radius: 50%; opacity: 0;
+    background: radial-gradient(closest-side, rgba(255,255,255,.55), rgba(170,120,255,.18) 40%, transparent 75%); }
+  #ring { position: absolute; left: 50%; top: 46%; width: 40vmin; height: 40vmin; margin: -20vmin 0 0 -20vmin; border-radius: 50%; opacity: 0;
+    border: 1.5px solid rgba(255,255,255,.5);
+    box-shadow: 0 0 24px rgba(160,200,255,.35), inset 0 0 18px rgba(200,160,255,.25);
+    -webkit-backdrop-filter: blur(6px) brightness(1.2); backdrop-filter: blur(6px) brightness(1.2);
+    -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 95%, #000 100%); mask: radial-gradient(closest-side, transparent 88%, #000 95%, #000 100%); }
+
+  /* ---------- the name and the glass floor ---------- */
+  #name { position: absolute; left: 0; right: 0; top: 64%; text-align: center; font-weight: 600; font-size: 8.2vmin; letter-spacing: -.015em; line-height: 1; white-space: nowrap; }
+  .nm span { display: inline-block; opacity: 0;
+    background: linear-gradient(100deg, #ffffff 0%, #ffffff 38%, #f4f0ff 44%, #ffffff 50%, #e9e4ff 100%);
+    background-size: 300% 100%; background-position: 100% 0;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 18px rgba(190,170,255,.35)); }
+  #floorline { position: absolute; left: 50%; top: 75.5%; width: 70vmin; height: 1px; margin-left: -35vmin; opacity: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
+  #floorglow { position: absolute; left: 50%; top: 75.5%; width: 110vmin; height: 22vmin; margin-left: -55vmin; opacity: 0;
+    background: radial-gradient(50% 40% at 50% 0%, rgba(170,140,255,.18), transparent 70%); }
+  /* mirror of the logo and name, below the floor line */
+  #mirror { position: absolute; inset: 0; transform-origin: 50% 75.5%; transform: scaleY(-1); opacity: .2; filter: blur(2.5px);
+    /* before the flip: brightest at the floor line, fading away from it */
+    -webkit-mask-image: linear-gradient(to top, transparent 24.4%, #000 24.6%, rgba(0,0,0,.35) 40%, transparent 62%);
+    mask-image: linear-gradient(to top, transparent 24.4%, #000 24.6%, rgba(0,0,0,.35) 40%, transparent 62%); pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="world"></div></div>
+<script>
+/* JF_OUT, JF_IN and jfScore are injected by build.py */
+window.setupScene = () => {
+  const world = document.getElementById('world');
+  const W = innerWidth, H = innerHeight, vmin = Math.min(W, H) / 100;
+  const k = 1.8;                         // soundtrack pacing: the chord lands at 0.02 + 1.2k s
+  const LAND = 20 + 1200 * k;            // ms: the core drops in exactly as the chord lands
+  const EXIT = 4900, END = 6500;
+  const T = { floor: EXIT, dive: 1400 };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const A = (el, kf, o) => el.animate(kf, { fill: 'both', easing: 'cubic-bezier(.2,.8,.2,1)', ...o });
+  const OUT = (el, kf, o) => el.animate(kf, { fill: 'forwards', easing: 'cubic-bezier(.45,0,.2,1)', ...o });
+  const html = (s) => { const d = document.createElement('div'); d.innerHTML = s.trim(); return d.firstElementChild; };
+
+  /* ---------- atmosphere ---------- */
+  const aurora = html('<div id="aurora"></div>');
+  const blobs = [
+    ['#5a2aa8', 44, 34, 56], ['#0a6fa8', 62, 56, 54], ['#24206e', 30, 62, 66], ['#8a3eb0', 70, 34, 36], ['#0b3f86', 46, 52, 72],
+  ].map(([c, x, y, s]) => {
+    const b = document.createElement('i');
+    Object.assign(b.style, { left: `${x - s / 2}%`, top: `${y - s / 2}%`, width: `${s}%`, height: `${s}%`,
+      background: `radial-gradient(closest-side, ${c}, transparent)` });
+    aurora.appendChild(b);
+    return b;
+  });
+  world.appendChild(aurora);
+  A(aurora, [{ opacity: 0 }, { opacity: .55, offset: .35 }, { opacity: .34 }], { duration: LAND + 600, easing: 'ease-out' });
+  blobs.forEach((b, i) => A(b, [
+    { transform: `translate(${rnd(-6, 6)}%, ${rnd(-6, 6)}%) scale(${rnd(.8, 1)})` },
+    { transform: `translate(${rnd(-10, 10)}%, ${rnd(-10, 10)}%) scale(${rnd(1.05, 1.3)})` },
+  ], { duration: END, easing: 'ease-in-out' }));
+  // after the landing the aurora brightens briefly, as if lit by the flash
+  A(aurora, [{ filter: 'blur(110px) saturate(120%) brightness(1)' }, { filter: 'blur(110px) saturate(150%) brightness(1.7)', offset: .2 },
+    { filter: 'blur(110px) saturate(120%) brightness(1.1)' }], { delay: LAND, duration: 1800, easing: 'ease-out', composite: 'replace' });
+
+  const dust = html('<div id="dust"></div>');
+  for (let i = 0; i < 46; i++) {
+    const d = document.createElement('i');
+    const s = rnd(4, 34), x = rnd(0, 100), y = rnd(5, 95);
+    Object.assign(d.style, { left: `${x}%`, top: `${y}%`, width: `${s}px`, height: `${s}px`, filter: `blur(${s > 18 ? rnd(2, 6) : 0}px)` });
+    dust.appendChild(d);
+    const t0 = rnd(0, 1800);
+    A(d, [{ opacity: 0, transform: 'translateY(0)' }, { opacity: rnd(.25, .8), offset: .25 }, { opacity: rnd(.1, .5), offset: .8 }, { opacity: 0, transform: `translate(${rnd(-30, 30)}px, ${rnd(-140, -40)}px)` }],
+      { delay: t0, duration: END - t0, easing: 'linear' });
+  }
+  world.appendChild(dust);
+
+  /* ---------- glass slabs, swinging in from the depth ---------- */
+  const slabs = html('<div id="slabs"></div>');
+  const fan = [[-48, -40, -260], [-27, -24, -140], [27, 24, -140], [48, 40, -260]];
+  fan.forEach(([x, ry, z], i) => {
+    const s = document.createElement('div');
+    s.className = 'slab';
+    s.innerHTML = '<b></b>';
+    slabs.appendChild(s);
+    const final = `translate3d(${x * vmin}px, 0, ${z}px) rotateY(${ry}deg)`;
+    const delay = 900 + i * 140;
+    A(s, [
+      { opacity: 0, transform: `translate3d(${x * vmin * 1.8}px, ${rnd(-8, 8) * vmin}px, ${z - 900}px) rotateY(${ry * 2.2}deg) rotateZ(${rnd(-12, 12)}deg)` },
+      { opacity: 1, transform: final },
+    ], { delay, duration: 1500, easing: 'cubic-bezier(.16,1,.3,1)' });
+    // light runs across each slab once it settles, then again at the big sheen
+    A(s.firstElementChild, [{ left: '-60%' }, { left: '140%' }], { delay: delay + 900, duration: 1100, easing: 'cubic-bezier(.5,0,.3,1)' });
+    s.firstElementChild.animate([{ left: '-60%' }, { left: '140%' }], { delay: 3650 + i * 60, duration: 900, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+    // exit: the slabs part to the sides and fade
+    OUT(s, [
+      { opacity: 1, transform: final },
+      { opacity: 0, transform: `translate3d(${x * vmin * 2.4 + (x === 0 ? 0 : Math.sign(x) * 30 * vmin)}px, 0, ${z + 300}px) rotateY(${ry * 1.6}deg)` },
+    ], { delay: EXIT + Math.abs(x) * 4, duration: 1250 });
+  });
+  world.appendChild(slabs);
+
+  /* ---------- light streaks converging into the logo ---------- */
+  const streaks = html('<div id="streaks"></div>');
+  const R = Math.min(W, H);
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2, r = R * rnd(.22, .62);
+    const side = (Math.random() < .5 ? 1 : -1) * rnd(.4, 1.6);
+    const p = (ang, rad) => `${(Math.cos(ang) * rad).toFixed(0)} ${(Math.sin(ang) * rad).toFixed(0)}`;
+    const path = `M${p(a, r)} C${p(a + side, r * rnd(.6, 1.1))} ${p(a + side * rnd(1.2, 2.2), r * rnd(.12, .4))} 0 ${(-4 * vmin).toFixed(0)}`;
+    const s = document.createElement('i');
+    s.style.offsetPath = `path('${path}')`;
+    s.style.setProperty('--c', ['#c08cff', '#5fd0ff', '#ffffff', '#aa5cc3', '#00a4dc', '#9fb2ff'][i % 6]);
+    streaks.appendChild(s);
+    const dur = rnd(600, 1300), delay = rnd(0, LAND - 250 - dur);
+    A(s, [{ offsetDistance: '0%', opacity: 0, scale: 1 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .9 }, { offsetDistance: '100%', opacity: 0, scale: .3 }],
+      { delay: Math.max(0, delay), duration: dur, easing: `cubic-bezier(${rnd(.2, .6).toFixed(2)},0,.75,1)` });
+  }
+  world.appendChild(streaks);
+
+  /* ---------- the logo ---------- */
+  const scale = 36 * vmin / 512;
+  const logoMarkup = (id) => `
+    <div class="logo">
+      <svg class="px" id="${id}glowsvg" viewBox="0 0 512 512" style="transform:scale(${scale})"><defs>
+        <linearGradient id="${id}g" x1="110" y1="213" x2="496" y2="436" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b36ae0"/><stop offset="1" stop-color="#14b4ec"/></linearGradient></defs>
+        <g class="glow"><path d="${JF_OUT}" fill-rule="evenodd" fill="url(#${id}g)"/><path d="${JF_IN}" fill="url(#${id}g)"/></g></svg>
+      <div class="px frost" style="transform:scale(${scale});clip-path:path(evenodd,'${JF_OUT}')"></div>
+      <svg class="px" viewBox="0 0 512 512" style="transform:scale(${scale});overflow:visible"><defs>
+        <linearGradient id="${id}s" x1="110" y1="213" x2="496" y2="436" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d9a2ff"/><stop offset="1" stop-color="#6fdcff"/></linearGradient>
+        <linearGradient id="${id}core" x1="190" y1="210" x2="330" y2="360" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c58bff"/><stop offset=".55" stop-color="#7f86ff"/><stop offset="1" stop-color="#1ec0f0"/></linearGradient>
+        <linearGradient id="${id}gloss" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".42" stop-color="#fff" stop-opacity=".18"/><stop offset=".44" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="${id}band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <clipPath id="${id}clip"><path clip-rule="evenodd" d="${JF_OUT}"/><path d="${JF_IN}"/></clipPath>
+        <filter id="${id}bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        <g class="trace" fill="none" filter="url(#${id}bloom)"><path d="${JF_OUT}" fill="none" stroke="url(#${id}s)" stroke-width="5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+          <path d="${JF_IN}" fill="none" stroke="url(#${id}s)" stroke-width="4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></g>
+        <g class="core" style="transform-box:fill-box;transform-origin:50% 60%"><path d="${JF_IN}" fill="url(#${id}core)"/>
+          <path d="${JF_IN}" fill="url(#${id}gloss)"/></g>
+        <g class="glass" clip-path="url(#${id}clip)"><rect width="512" height="512" fill="url(#${id}gloss)"/></g>
+        <g class="rims"><path d="${JF_OUT}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.5"/>
+          <path d="${JF_IN}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+          <path d="${JF_OUT}" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="12" style="filter:blur(3px)"/></g>
+        <g clip-path="url(#${id}clip)"><g transform="rotate(22 256 256)"><rect class="band" x="-300" y="-220" width="170" height="960" fill="url(#${id}band)"/></g></g>
+      </svg>
+    </div>`;
+  const nameMarkup = () => `<div class="nm">${[...'Jellyfin'].map((c) => `<span>${c}</span>`).join('')}</div>`;
+
+  // the scene above the floor, and its mirror image below it (same animations)
+  const build = (parent, id) => {
+    const logo = html(logoMarkup(id));
+    logo.id = parent === world ? 'logo' : '';
+    if (parent !== world) Object.assign(logo.style, { position: 'absolute', left: '50%', top: '46%', width: '36vmin', height: '36vmin', margin: '-20vmin 0 0 -18vmin' });
+    const name = html(nameMarkup());
+    name.id = parent === world ? 'name' : '';
+    if (parent !== world) Object.assign(name.style, { position: 'absolute', left: 0, right: 0, top: '64%', textAlign: 'center', fontWeight: 600, fontSize: '8.2vmin', letterSpacing: '-.015em', lineHeight: 1, whiteSpace: 'nowrap' });
+    parent.append(logo, name);
+    [...logo.children].forEach((c) => Object.assign(c.style, { position: 'absolute', inset: 0 }));
+    const glow = logo.querySelector('.glow'), frost = logo.querySelector('.frost'), traces = logo.querySelectorAll('.trace path');
+    const core = logo.querySelector('.core'), glass = logo.querySelector('.glass'), rims = logo.querySelector('.rims'), band = logo.querySelector('.band');
+    Object.assign(frost.style, { WebkitBackdropFilter: 'blur(16px) saturate(180%) brightness(1.25)', backdropFilter: 'blur(16px) saturate(180%) brightness(1.25)',
+      background: 'linear-gradient(140deg, rgba(190,120,230,.62) 0%, rgba(120,110,230,.45) 45%, rgba(0,170,225,.6) 100%)', inset: 'auto', left: 0, top: 0 });
+    glow.parentElement.style.filter = 'blur(22px)';
+
+    // outline traced in light, then the trace fades as the glass fills
+    traces.forEach((t, i) => A(t, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { delay: 450 + i * 250, duration: 1450 - i * 150, easing: 'cubic-bezier(.65,0,.35,1)' }));
+    A(logo.querySelector('.trace'), [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: .15 }], { delay: 450, duration: 2600, easing: 'ease-out' });
+    // frosted glass body fills in
+    A(frost, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND - 450, duration: 700, easing: 'ease-out' });
+    A(glow, [{ opacity: 0 }, { opacity: .9, offset: .4 }, { opacity: .55 }], { delay: LAND - 300, duration: 1600 });
+    // the gem core drops in on the chord
+    A(core, [{ opacity: 0, transform: 'scale(.55)' }, { opacity: 1, transform: 'scale(1.06)', offset: .6 }, { opacity: 1, transform: 'scale(1)' }], { delay: LAND - 120, duration: 650 });
+    A(glass, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND - 100, duration: 900, easing: 'ease-out' });
+    A(rims, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND - 200, duration: 700, easing: 'ease-out' });
+    // a sheen of light across the glass
+    A(band, [{ transform: 'translateX(0)' }, { transform: 'translateX(900px)' }], { delay: 3500, duration: 1300, easing: 'cubic-bezier(.45,0,.25,1)' });
+
+    // the name: each letter comes into focus, from frosted to sharp
+    [...name.children].forEach((s, i) => A(s, [
+      { opacity: 0, transform: 'translateY(.35em) scale(.96)', filter: 'blur(14px) drop-shadow(0 0 18px rgba(190,170,255,.35))' },
+      { opacity: 1, transform: 'none', filter: 'blur(0) drop-shadow(0 0 18px rgba(190,170,255,.35))' },
+    ], { delay: 2600 + i * 70, duration: 900 }));
+    [...name.children].forEach((s) => A(s, [{ backgroundPosition: '100% 0' }, { backgroundPosition: '0% 0' }], { delay: 3650, duration: 1200, easing: 'cubic-bezier(.45,0,.25,1)' }));
+    [...name.children].forEach((s) => Object.assign(s.style, { display: 'inline-block' }));
+
+    // exit: the glass dissolves into frost as the camera pushes in
+    OUT(logo, [{ opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' }, { opacity: 0, filter: 'blur(18px)', transform: 'scale(1.12)' }], { delay: EXIT + 150, duration: 1150 });
+    OUT(name, [{ opacity: 1, filter: 'blur(0px)', transform: 'translateY(0)' }, { opacity: 0, filter: 'blur(16px)', transform: 'translateY(2vmin)' }], { delay: EXIT + 80, duration: 1050 });
+    return { logo, name };
+  };
+  build(world, 'a');
+
+  /* ---------- the glass floor and the mirror ---------- */
+  const floorglow = html('<div id="floorglow"></div>'), floorline = html('<div id="floorline"></div>');
+  world.append(floorglow, floorline);
+  A(floorline, [{ opacity: 0, transform: 'scaleX(.2)' }, { opacity: 1, transform: 'scaleX(1)' }], { delay: LAND + 100, duration: 1100 });
+  A(floorglow, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND, duration: 1400 });
+  const mirror = html('<div id="mirror"></div>');
+  world.appendChild(mirror);
+  build(mirror, 'm');
+  OUT(floorline, [{ opacity: 1 }, { opacity: 0 }], { delay: EXIT, duration: 700 });
+  OUT(floorglow, [{ opacity: 1 }, { opacity: 0 }], { delay: EXIT, duration: 700 });
+
+  /* ---------- the landing: anamorphic flare, flash and a frosted shock ring ---------- */
+  const flare = html('<div id="flare"></div>'), flare2 = html('<div id="flare2"></div>'), ring = html('<div id="ring"></div>');
+  world.append(flare2, flare, ring);
+  A(flare, [{ opacity: 0, transform: 'scaleX(.05)' }, { opacity: 1, transform: 'scaleX(1)', offset: .25 }, { opacity: 0, transform: 'scaleX(1.15)' }], { delay: LAND - 60, duration: 1300, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  A(flare2, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1)', offset: .2 }, { opacity: 0, transform: 'scale(1.3)' }], { delay: LAND - 80, duration: 1100 });
+  A(ring, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: .75, transform: 'scale(1.05)', offset: .12 }, { opacity: 0, transform: 'scale(2.6)' }], { delay: LAND, duration: 1300, easing: 'cubic-bezier(.15,.7,.3,1)' });
+
+  const vignette = html('<div id="vignette"></div>');
+  world.appendChild(vignette);
+
+  /* ---------- exit: slow camera push, everything fades to black ---------- */
+  OUT(world, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.18)', opacity: 1, offset: .7 }, { transform: 'scale(1.22)', opacity: 0 }], { delay: EXIT, duration: END - EXIT - 150 });
+  // and the backdrop itself goes to pure black, so JellyStream's fade to Home starts from black
+  const black = document.createElement('div');
+  Object.assign(black.style, { position: 'absolute', inset: 0, background: '#000', opacity: 0, pointerEvents: 'none' });
+  document.getElementById('stage').appendChild(black);
+  OUT(black, [{ opacity: 0 }, { opacity: 1 }], { delay: END - 750, duration: 600, easing: 'ease-in' });
+
+  return { k, T, EXIT, END };
+};
+</script>
+</body>
+</html>
