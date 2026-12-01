@@ -8,10 +8,11 @@
 <head>
 <meta charset="utf-8">
 <style>
+  :root { --cy: 46%; --ny: 64%; --fy: 75.5%; --ls: 36vmin; --ns: 8.2vmin; }
   html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
   * { box-sizing: border-box; }
   #stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 100% at 50% 40%, #0a0b1e 0%, #04050c 60%, #000 100%); font-family: "Inter Display", Inter, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; }
-  #world { position: absolute; inset: 0; transform-origin: 50% 46%; }
+  #world { position: absolute; inset: 0; transform-origin: 50% var(--cy); }
 
   /* ---------- atmosphere ---------- */
   #aurora { position: absolute; inset: -20%; filter: blur(110px) saturate(120%); opacity: 0; }
@@ -22,14 +23,14 @@
     background: radial-gradient(circle, rgba(255,255,255,.75) 0%, rgba(210,200,255,.25) 35%, transparent 70%); }
 
   /* ---------- light streaks ---------- */
-  #streaks { position: absolute; left: 50%; top: 46%; width: 0; height: 0; }
+  #streaks { position: absolute; left: 50%; top: var(--cy); width: 0; height: 0; }
   #streaks i { position: absolute; left: 0; top: 0; width: 44px; height: 3px; border-radius: 3px; opacity: 0;
     offset-anchor: 100% 50%; offset-rotate: auto;
     background: linear-gradient(to right, transparent, color-mix(in srgb, var(--c) 55%, transparent) 50%, var(--c) 85%, #fff);
     filter: drop-shadow(0 0 6px var(--c)); }
 
   /* ---------- the logo ---------- */
-  #logo { position: absolute; left: 50%; top: 46%; width: 36vmin; height: 36vmin; margin: -20vmin 0 0 -18vmin; }
+  #logo { position: absolute; left: 50%; top: var(--cy); width: var(--ls); height: var(--ls); margin: calc(var(--ls) * -.5556) 0 0 calc(var(--ls) * -.5); }
   #logo > * { position: absolute; inset: 0; }
   .px { width: 512px; height: 512px; transform-origin: 0 0; } /* 512-unit layer, scaled to the logo box */
   #frost { -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(1.25); backdrop-filter: blur(16px) saturate(180%) brightness(1.25);
@@ -39,33 +40,32 @@
   #sheen { opacity: 1; }
 
   /* ---------- flare and ring ---------- */
-  #flare { position: absolute; left: 50%; top: 46%; width: 150vw; height: 1.4vmin; margin: -.7vmin 0 0 -75vw; opacity: 0; border-radius: 50%;
+  #flare { position: absolute; left: 50%; top: var(--cy); width: 150vw; height: 1.4vmin; margin: -.7vmin 0 0 -75vw; opacity: 0; border-radius: 50%;
     background: radial-gradient(50% 50% at 50% 50%, #fff 0%, rgba(160,220,255,.9) 18%, rgba(110,150,255,.35) 45%, transparent 75%);
     filter: blur(1.5px); }
-  #flare2 { position: absolute; left: 50%; top: 46%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; border-radius: 50%; opacity: 0;
+  #flare2 { position: absolute; left: 50%; top: var(--cy); width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; border-radius: 50%; opacity: 0;
     background: radial-gradient(closest-side, rgba(255,255,255,.55), rgba(170,120,255,.18) 40%, transparent 75%); }
-  #ring { position: absolute; left: 50%; top: 46%; width: 40vmin; height: 40vmin; margin: -20vmin 0 0 -20vmin; border-radius: 50%; opacity: 0;
+  #ring { position: absolute; left: 50%; top: var(--cy); width: 40vmin; height: 40vmin; margin: -20vmin 0 0 -20vmin; border-radius: 50%; opacity: 0;
     border: 1.5px solid rgba(255,255,255,.5);
     box-shadow: 0 0 24px rgba(160,200,255,.35), inset 0 0 18px rgba(200,160,255,.25);
     -webkit-backdrop-filter: blur(6px) brightness(1.2); backdrop-filter: blur(6px) brightness(1.2);
     -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 95%, #000 100%); mask: radial-gradient(closest-side, transparent 88%, #000 95%, #000 100%); }
 
   /* ---------- the name and the glass floor ---------- */
-  #name { position: absolute; left: 0; right: 0; top: 64%; text-align: center; font-weight: 600; font-size: 8.2vmin; letter-spacing: -.015em; line-height: 1; white-space: nowrap; }
+  #name { position: absolute; left: 0; right: 0; top: var(--ny); text-align: center; font-weight: 600; font-size: var(--ns); letter-spacing: -.015em; line-height: 1; white-space: nowrap; }
   .nm span { display: inline-block; opacity: 0;
     background: linear-gradient(100deg, #ffffff 0%, #ffffff 38%, #f4f0ff 44%, #ffffff 50%, #e9e4ff 100%);
     background-size: 300% 100%; background-position: 100% 0;
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 0 18px rgba(190,170,255,.35)); }
-  #floorline { position: absolute; left: 50%; top: 75.5%; width: 70vmin; height: 1px; margin-left: -35vmin; opacity: 0;
+  #floorline { position: absolute; left: 50%; top: var(--fy); width: 70vmin; height: 1px; margin-left: -35vmin; opacity: 0;
     background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
-  #floorglow { position: absolute; left: 50%; top: 75.5%; width: 110vmin; height: 22vmin; margin-left: -55vmin; opacity: 0;
+  #floorglow { position: absolute; left: 50%; top: var(--fy); width: 110vmin; height: 22vmin; margin-left: -55vmin; opacity: 0;
     background: radial-gradient(50% 40% at 50% 0%, rgba(170,140,255,.18), transparent 70%); }
   /* mirror of the logo and name, below the floor line */
-  #mirror { position: absolute; inset: 0; transform-origin: 50% 75.5%; transform: scaleY(-1); opacity: .2; filter: blur(2.5px);
+  #mirror { position: absolute; inset: 0; transform-origin: 50% var(--fy); transform: scaleY(-1); opacity: .2; filter: blur(2.5px);
     /* before the flip: brightest at the floor line, fading away from it */
-    -webkit-mask-image: linear-gradient(to top, transparent 24.4%, #000 24.6%, rgba(0,0,0,.35) 40%, transparent 62%);
-    mask-image: linear-gradient(to top, transparent 24.4%, #000 24.6%, rgba(0,0,0,.35) 40%, transparent 62%); pointer-events: none; }
+    /* (mask set in setupScene from the floor position) */ pointer-events: none; }
 </style>
 </head>
 <body>
@@ -75,6 +75,14 @@
 window.setupScene = () => {
   const world = document.getElementById('world');
   const W = innerWidth, H = innerHeight, vmin = Math.min(W, H) / 100;
+  // layout: widescreen (TV / desktop) or portrait (phones): a bigger logo and name, same spacing to the glass floor
+  const portrait = H > W;
+  const L = portrait
+    ? { cy: 40, ny: 56.6, fy: 65.2, ls: 58, ns: 12 }
+    : { cy: 46, ny: 64, fy: 75.5, ls: 36, ns: 8.2 };
+  const root = document.documentElement.style;
+  root.setProperty('--cy', `${L.cy}%`); root.setProperty('--ny', `${L.ny}%`); root.setProperty('--fy', `${L.fy}%`);
+  root.setProperty('--ls', `${L.ls}vmin`); root.setProperty('--ns', `${L.ns}vmin`);
   const k = 1.8;                         // soundtrack pacing: the chord lands at 0.02 + 1.2k s
   const LAND = 20 + 1200 * k;            // ms: the core drops in exactly as the chord lands
   const EXIT = 4900, END = 6500;
@@ -136,7 +144,7 @@ window.setupScene = () => {
   world.appendChild(streaks);
 
   /* ---------- the logo ---------- */
-  const scale = 36 * vmin / 512;
+  const scale = L.ls * vmin / 512;
   const logoMarkup = (id) => `
     <div class="logo">
       <svg class="px" id="${id}glowsvg" viewBox="0 0 512 512" style="transform:scale(${scale})"><defs>
@@ -167,10 +175,10 @@ window.setupScene = () => {
   const build = (parent, id) => {
     const logo = html(logoMarkup(id));
     logo.id = parent === world ? 'logo' : '';
-    if (parent !== world) Object.assign(logo.style, { position: 'absolute', left: '50%', top: '46%', width: '36vmin', height: '36vmin', margin: '-20vmin 0 0 -18vmin' });
+    if (parent !== world) Object.assign(logo.style, { position: 'absolute', left: '50%', top: 'var(--cy)', width: 'var(--ls)', height: 'var(--ls)', margin: 'calc(var(--ls) * -.5556) 0 0 calc(var(--ls) * -.5)' });
     const name = html(nameMarkup());
     name.id = parent === world ? 'name' : '';
-    if (parent !== world) Object.assign(name.style, { position: 'absolute', left: 0, right: 0, top: '64%', textAlign: 'center', fontWeight: 600, fontSize: '8.2vmin', letterSpacing: '-.015em', lineHeight: 1, whiteSpace: 'nowrap' });
+    if (parent !== world) Object.assign(name.style, { position: 'absolute', left: 0, right: 0, top: 'var(--ny)', textAlign: 'center', fontWeight: 600, fontSize: 'var(--ns)', letterSpacing: '-.015em', lineHeight: 1, whiteSpace: 'nowrap' });
     parent.append(logo, name);
     [...logo.children].forEach((c) => Object.assign(c.style, { position: 'absolute', inset: 0 }));
     const glow = logo.querySelector('.glow'), frost = logo.querySelector('.frost'), traces = logo.querySelectorAll('.trace path');
@@ -213,6 +221,12 @@ window.setupScene = () => {
   A(floorline, [{ opacity: 0, transform: 'scaleX(.2)' }, { opacity: 1, transform: 'scaleX(1)' }], { delay: LAND + 100, duration: 1100 });
   A(floorglow, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND, duration: 1400 });
   const mirror = html('<div id="mirror"></div>');
+  {
+    // before the flip: brightest at the floor line, fading over about 37vmin away from it
+    const fb = 100 - L.fy, len = 37 * vmin / H * 100, mid = 15.4 * vmin / H * 100;
+    const m = `linear-gradient(to top, transparent ${fb - .1}%, #000 ${fb + .1}%, rgba(0,0,0,.35) ${fb + mid}%, transparent ${fb + len}%)`;
+    mirror.style.webkitMaskImage = m; mirror.style.maskImage = m;
+  }
   world.appendChild(mirror);
   build(mirror, 'm');
   OUT(floorline, [{ opacity: 1 }, { opacity: 0 }], { delay: EXIT, duration: 700 });

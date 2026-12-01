@@ -1,7 +1,8 @@
 # Jellyfin intro as a video
 
 `jellyfin-intro.mp4` is a grand, glassy Jellyfin intro made for playback as a video (1080p, 60 fps, 6.5 s,
-with JellyStream's Jellyfin soundtrack). Because it's pre-rendered, it can use effects far too heavy to run
+with JellyStream's Jellyfin soundtrack). `jellyfin-intro-mobile.mp4` is the same intro in portrait
+(1080×1920) for phones, with the logo, name and glass floor reframed for the tall screen. Because it's pre-rendered, it can use effects far too heavy to run
 live, and still plays smoothly on a Raspberry Pi.
 
 - a slow aurora of purple and blue light in the dark, with soft glass dust drifting through it
@@ -13,9 +14,10 @@ live, and still plays smoothly on a Raspberry Pi.
   a mirrored reflection
 - the ending: a slow camera push-in, the glass dissolves into frost, fade to black
 
-Upload it as the Jellyfin intro: JellyStream settings → Intros → Jellyfin → **TV / desktop** → upload.
+Upload them as the Jellyfin intro: JellyStream settings → Intros → Jellyfin → **TV / desktop** →
+`jellyfin-intro.mp4`, and **Phone** → `jellyfin-intro-mobile.mp4`.
 Remove the upload to go back to JellyStream's live animation. When the video ends, JellyStream fades to Home and
 the service pills pop in, as it does for any uploaded intro.
 
-The scene is `grand.html`. To re-render after changing it: `./render.sh` (needs python3, Node with Playwright,
-and ffmpeg; takes about 10 minutes). `build.py` injects the logo shapes and the soundtrack from `Web/client.js`.
+The scene is `grand.html`. To re-render after changing it: `./render.sh` for widescreen or `./render.sh mobile` for portrait (needs python3, Node with Playwright,
+and ffmpeg; takes about 10 minutes each). `build.py` injects the logo shapes and the soundtrack from `Web/client.js`.

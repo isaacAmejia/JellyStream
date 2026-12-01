@@ -5,7 +5,7 @@ const fs = require('fs');
 const FPS = +(process.env.FPS || 60);
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-  const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+  const p = await b.newPage({ viewport: { width: +(process.env.W || 1920), height: +(process.env.H || 1080) } });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto('file://' + require('path').join(__dirname, 'scene.html'));
   await p.evaluate(() => document.fonts.ready);
