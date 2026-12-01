@@ -14,21 +14,22 @@ const FPS = +(process.env.FPS || 60);
     getComputedStyle(el).opacity; // flush so the CSS animations exist
     const EXIT = T.floor;          // when the real intro starts its exit
     const D = T.dive;
-    // the exit, as in popToPill: logo and name pop toward you; bloom and rays fade; the black stays
+    // the exit, as in popToPill: the logo and name drift gently toward you as they dissolve; the bloom fades
     const pop = (node, delay) => node.animate([
-      { transform: 'scale(1)', opacity: 1, filter: 'blur(0)', offset: 0 },
-      { transform: 'scale(.9)', opacity: 1, filter: 'blur(0)', offset: .22, easing: 'cubic-bezier(.2,.9,.3,1.4)' },
-      { transform: 'scale(1.28)', opacity: 1, filter: 'blur(0)', offset: .55, easing: 'cubic-bezier(.4,0,1,1)' },
-      { transform: 'scale(1.7)', opacity: 0, filter: 'blur(5px)', offset: 1 },
-    ], { duration: D * .62, delay: EXIT + delay, fill: 'both' });
+      { transform: 'scale(1)', opacity: 1 },
+      { transform: 'scale(1.1)', opacity: 0 },
+    ], { duration: D * .7, delay: EXIT + delay, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); // not 'both': before the exit the intro's own animations decide
     pop(el.querySelector('.js-jf-logo'), 0);
     pop(el.querySelector('.js-jf-name'), 60);
-    el.querySelector('.js-jf-bloom').animate([{ opacity: 1 }, { opacity: 0 }], { duration: D * .4, delay: EXIT, fill: 'forwards', composite: 'replace' });
-    el.querySelector('.js-jf-rays').animate([{ opacity: .85 }, { opacity: 0 }], { duration: 300, delay: EXIT, fill: 'forwards' });
+    el.querySelector('.js-jf-reflect').animate([
+      { transform: 'scaleY(-1)', opacity: .2 },
+      { transform: 'scale(1.1, -1.1)', opacity: 0 },
+    ], { duration: D * .7, delay: EXIT + 60, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    el.querySelector('.js-jf-bloom').animate([{ opacity: 1 }, { opacity: 0 }], { duration: D * .5, delay: EXIT, fill: 'forwards' });
     const anims = document.getAnimations();
     anims.forEach((a) => a.pause());
     window.__seek = (t) => { for (const a of anims) a.currentTime = t; };
-    return { k, T, EXIT, END: EXIT + D * .62 + 60 + 350, count: anims.length };
+    return { k, T, EXIT, END: EXIT + D * .7 + 60 + 350, count: anims.length };
   });
   console.log('animations', info.count, 'k', info.k, 'exit at', info.EXIT, 'ms, length', info.END, 'ms');
   fs.mkdirSync(require('path').join(__dirname, 'frames'), { recursive: true });

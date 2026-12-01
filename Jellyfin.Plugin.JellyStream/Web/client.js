@@ -1441,6 +1441,17 @@
     html:not(.js-lite) .js-jf .jf-trace { filter: drop-shadow(0 0 5px rgba(140,170,255,.85)); }
     .js-jf .jf-fill { opacity: 0; }
     .js-jf .jf-core { opacity: 0; transform-box: fill-box; transform-origin: 50% 62%; transform: scale(.7); }
+    /* glass: a gloss across the top of the logo and a thin bright rim, fading in once it is filled */
+    .js-jf .jf-glass, .js-jf .jf-rim { opacity: 0; }
+    .js-jf.go .jf-glass, .js-jf.go .jf-rim { animation: js-jf-on calc(.9s * var(--jf-k, 1)) ease-out calc(1.4s * var(--jf-k, 1)) forwards; }
+    /* the name stands on glass: a soft, flipped reflection beneath it, fading in as the name finishes */
+    .js-jf-reflect { position: relative; z-index: 1; margin-top: .06em; font-family: "SF Pro Display", "Segoe UI Variable Display", "Helvetica Neue", Inter, Roboto, "Segoe UI", Arial, sans-serif;
+      font-weight: 600; font-size: clamp(26px, 6vmin, 52px); line-height: 1; letter-spacing: -.01em; white-space: nowrap; color: #fff;
+      transform: scaleY(-1); opacity: 0; pointer-events: none; -webkit-font-smoothing: antialiased;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 20%, #000 100%); mask-image: linear-gradient(to bottom, transparent 20%, #000 100%); }
+    .js-jf.go .js-jf-reflect { animation: js-jf-reflect calc(.9s * var(--jf-k, 1)) ease-out calc(2.2s * var(--jf-k, 1)) forwards; }
+    @keyframes js-jf-reflect { to { opacity: .2; } }
+    .js-jf.diving .js-jf-reflect { opacity: 0 !important; transition: opacity .2s ease; }
     .js-jf-name { position: relative; z-index: 1; margin-top: 3.4vmin; font-family: "SF Pro Display", "Segoe UI Variable Display", "Helvetica Neue", Inter, Roboto, "Segoe UI", Arial, sans-serif; font-weight: 600; font-size: clamp(26px, 6vmin, 52px); line-height: 1;
       color: #fff; letter-spacing: -.01em; white-space: nowrap; opacity: 0; -webkit-font-smoothing: antialiased;
       -webkit-mask-image: linear-gradient(90deg, #000 42%, transparent 58%); mask-image: linear-gradient(90deg, #000 42%, transparent 58%);
@@ -1478,14 +1489,6 @@
     @keyframes js-jf-name-lite { from { opacity: 0; transform: translateY(.3em); } to { opacity: 1; transform: none; } }
     html.js-lite .js-jf .jf-sweep { display: none; }
     @keyframes js-jf-speck { 0% { opacity: 0; } 14% { opacity: .95; } 92% { opacity: 1; } 100% { opacity: 0; } }
-    /* slow beams of light turning behind the logo once it lands */
-    .js-jf-rays { position: absolute; left: 50%; top: 55%; width: 420%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(0deg) scale(.6); pointer-events: none; opacity: 0;
-      background: repeating-conic-gradient(from 0deg, rgba(170,140,255,.16) 0deg 2.2deg, transparent 2.2deg 13deg, rgba(0,164,220,.12) 13deg 14.6deg, transparent 14.6deg 24deg);
-      -webkit-mask: radial-gradient(closest-side, #000 8%, rgba(0,0,0,.5) 30%, transparent 70%); mask: radial-gradient(closest-side, #000 8%, rgba(0,0,0,.5) 30%, transparent 70%); }
-    html.js-lite .js-jf-rays { display: none; }
-    .js-jf.go .js-jf-rays { animation: js-jf-rays calc(4.2s * var(--jf-k, 1)) cubic-bezier(.2,.7,.3,1) calc(1.15s * var(--jf-k, 1)) forwards; }
-    @keyframes js-jf-rays { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(.6); } 25% { opacity: 1; } 100% { opacity: .85; transform: translate(-50%, -50%) rotate(14deg) scale(1); } }
-    .js-jf.flying .js-jf-rays, .js-jf.diving .js-jf-rays { opacity: 0 !important; transition: opacity .3s ease; }
     @keyframes js-jf-bloom { 0% { opacity: 0; transform: scale(.7); } 100% { opacity: 1; transform: scale(1); } }
     .js-jf.diving .js-jf-name, .js-jf.diving .js-jf-bloom { opacity: 0 !important; transition: opacity .2s ease; }
     .js-jf.diving .jf-core { opacity: 0 !important; transition: opacity .3s ease; }
@@ -2881,17 +2884,21 @@
     el.className = 'js-intro js-jf';
     el.style.setProperty('--jf-k', k);
     el.innerHTML = `<div class="js-jf-black"></div><div class="js-jf-bloom"></div>
-      <div class="js-jf-logo"><div class="js-jf-chatter">${chatter}</div><div class="js-jf-rays"></div><div class="js-jf-push">
+      <div class="js-jf-logo"><div class="js-jf-chatter">${chatter}</div><div class="js-jf-push">
         <svg class="js-jf-svg" viewBox="0 0 512 512" aria-hidden="true"><defs>
           <linearGradient id="${g}" x1="110.25" y1="213.3" x2="496.14" y2="436.09" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#aa5cc3"/><stop offset="1" stop-color="#00a4dc"/></linearGradient>
           <linearGradient id="${g}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="${g}g" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".44" stop-color="#fff" stop-opacity=".2"/><stop offset=".455" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
           <clipPath id="${g}c"><path clip-rule="evenodd" d="${JF_OUT}"/><path d="${JF_IN}"/></clipPath></defs>
           <path class="jf-trace" d="${JF_OUT}" fill="none" stroke="url(#${g})" stroke-width="5" pathLength="1"/>
           <path class="jf-fill" d="${JF_OUT}" fill-rule="evenodd" fill="url(#${g})"/>
           <path class="jf-core" d="${JF_IN}" fill="url(#${g})"/>
+          <g class="jf-glass" clip-path="url(#${g}c)"><rect x="0" y="0" width="512" height="512" fill="url(#${g}g)"/></g>
+          <path class="jf-rim" d="${JF_OUT}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
+          <path class="jf-rim" d="${JF_IN}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2.5"/>
           <g clip-path="url(#${g}c)"><g transform="rotate(20 256 256)"><rect class="jf-sweep" x="-260" y="-200" width="150" height="912" fill="url(#${g}s)"/></g></g>
         </svg></div></div>
-      <div class="js-jf-name">Jellyfin</div>`;
+      <div class="js-jf-name">Jellyfin</div><div class="js-jf-reflect" aria-hidden="true">Jellyfin</div>`;
     document.body.appendChild(el);
 
     const ac = jfCtx();
@@ -2924,16 +2931,18 @@
       el.classList.add('flying');
       pillsArrive(false, D * .55 + 160); // the others wait out of sight, then rise in after the Jellyfin pill pops
       // the big logo pops: a little squeeze, a burst outward, gone; the name pops just after it
-      // lite skips the blur: transform and opacity alone stay smooth on a Raspberry Pi
-      const blur = (v) => (lite() ? {} : { filter: v });
+      // the big logo and name drift gently toward you as they dissolve (transform and opacity only)
       const pop = (node, delay) => node.animate([
-        { transform: 'scale(1)', opacity: 1, ...blur('blur(0)'), offset: 0 },
-        { transform: 'scale(.9)', opacity: 1, ...blur('blur(0)'), offset: .22, easing: 'cubic-bezier(.2,.9,.3,1.4)' },
-        { transform: 'scale(1.28)', opacity: 1, ...blur('blur(0)'), offset: .55, easing: 'cubic-bezier(.4,0,1,1)' },
-        { transform: 'scale(1.7)', opacity: 0, ...blur('blur(5px)'), offset: 1 },
-      ], { duration: D * .62, delay, fill: 'forwards' });
+        { transform: 'scale(1)', opacity: 1 },
+        { transform: 'scale(1.1)', opacity: 0 },
+      ], { duration: D * .7, delay, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
       pop(el.querySelector('.js-jf-logo'), 0);
       pop(el.querySelector('.js-jf-name'), 60);
+      // the reflection leaves with the name, staying mirrored and faint
+      el.querySelector('.js-jf-reflect').animate([
+        { transform: 'scaleY(-1)', opacity: .2 },
+        { transform: 'scale(1.1, -1.1)', opacity: 0 },
+      ], { duration: D * .7, delay: 60, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
       el.querySelector('.js-jf-black').animate([{ opacity: 1 }, { opacity: 0 }], { duration: D * .75, delay: D * .1, easing: 'ease-in-out', fill: 'forwards' });
       el.querySelector('.js-jf-bloom').animate([{ opacity: 1 }, { opacity: 0 }], { duration: D * .4, fill: 'forwards' });
       setTimeout(() => {
