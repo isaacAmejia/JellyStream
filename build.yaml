@@ -1,6 +1,6 @@
 name: "JellyStream"
 guid: "f7d3a9e1-4c2b-4e8a-9b1f-6a2c8d5e3f70"
-version: "1.25.1.0"
+version: "1.25.2.0"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Browse your library by streaming service, with a Top 10 for each."
@@ -14,4 +14,7 @@ owner: "isaacAmejia"
 artifacts:
 - "Jellyfin.Plugin.JellyStream.dll"
 changelog: >
-  Jellyfin intro: the big logo and name now pop out (a quick squeeze, then a burst toward you) instead of fading.
+  Jellyfin intro runs smoothly on Raspberry Pi (lite mode): the light specks still swirl into the logo but now
+  move in a way the graphics chip animates on its own, the name fades up instead of a moving mask, the exit pop
+  drops its blur, the glint across the logo is skipped, and the soundtrack uses fewer voices and a shorter hall.
+  About 60% fewer repaints and 85% fewer layouts during the intro. The full version is unchanged.

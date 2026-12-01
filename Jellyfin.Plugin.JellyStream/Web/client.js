@@ -1461,6 +1461,22 @@
     html.js-lite .js-jf-chatter i { width: 18px; }
     .js-jf.go .js-jf-chatter i { animation: js-jf-path var(--t) cubic-bezier(var(--e), 0, .75, 1) var(--d) forwards, js-jf-speck var(--t) linear var(--d) forwards; }
     @keyframes js-jf-path { 0% { offset-distance: 0%; scale: 1; } 100% { offset-distance: 100%; scale: .35; } }
+    /*
+     * Lite (Raspberry Pi / JellyPi): the same swirl of light, but each speck only rotates and slides, which
+     * the GPU animates on its own. Curved offset-path motion has to be redrawn by the CPU every frame.
+     * They are spans, so the offset-path streak styles for the <i> specks above never apply to them.
+     */
+    .js-jf .js-jf-chatter span.js-jf-sp { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 1; background: none; border-radius: 0;
+      transform-origin: 0 0; will-change: transform; }
+    .js-jf .js-jf-chatter span.js-jf-sp b { position: absolute; left: 0; top: -1.5px; width: 18px; height: 3px; border-radius: 3px; opacity: 0;
+      will-change: transform, opacity;
+      background: linear-gradient(to left, transparent, color-mix(in srgb, var(--c) 55%, transparent) 50%, var(--c) 85%, #fff); }
+    /* (their motion is started from JavaScript with fixed values, which keeps it on the GPU: see startLiteSpecks) */
+    /* lite: the name fades and rises in (a moving mask is redrawn every frame), and the glint across the logo is skipped */
+    html.js-lite .js-jf-name { -webkit-mask-image: none; mask-image: none; }
+    html.js-lite .js-jf.go .js-jf-name { animation: js-jf-name-lite calc(.8s * var(--jf-k, 1)) cubic-bezier(.2,.8,.2,1) calc(1.55s * var(--jf-k, 1)) forwards; }
+    @keyframes js-jf-name-lite { from { opacity: 0; transform: translateY(.3em); } to { opacity: 1; transform: none; } }
+    html.js-lite .js-jf .jf-sweep { display: none; }
     @keyframes js-jf-speck { 0% { opacity: 0; } 14% { opacity: .95; } 92% { opacity: 1; } 100% { opacity: 0; } }
     /* slow beams of light turning behind the logo once it lands */
     .js-jf-rays { position: absolute; left: 50%; top: 55%; width: 420%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(0deg) scale(.6); pointer-events: none; opacity: 0;
@@ -2709,8 +2725,11 @@
       comp.threshold.value = -22; comp.knee.value = 14; comp.ratio.value = 4.5; comp.attack.value = .008; comp.release.value = .5;
       const master = ac.createGain(); master.gain.value = .75;
       comp.connect(master); master.connect(ac.destination);
-      if (!jfScore.ir || jfScore.ir.sampleRate !== ac.sampleRate) {
-        const len = Math.floor(ac.sampleRate * 4.5);
+      // lite (Raspberry Pi): a shorter hall and fewer voices, so the sound doesn't compete with the picture
+      const irSeconds = lite() ? 2.2 : 4.5;
+      if (!jfScore.ir || jfScore.ir.sampleRate !== ac.sampleRate || jfScore.irSeconds !== irSeconds) {
+        jfScore.irSeconds = irSeconds;
+        const len = Math.floor(ac.sampleRate * irSeconds);
         const ir = ac.createBuffer(2, len, ac.sampleRate);
         for (let c = 0; c < 2; c++) {
           const d = ir.getChannelData(c);
@@ -2759,7 +2778,7 @@
         const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .5;
         ramp(lp.frequency, [[t, 700], [land, 1500], [land + .8, 1800], [end, 400]]);
         const chord = [36.71, 55, 73.42, 110, 146.83, 220, 293.66, 369.99, 440];
-        const n = 32;
+        const n = lite() ? 12 : 32;
         lp.connect(bus(.75, .95));
         for (let i = 0; i < n; i++) {
           const f = chord[i % chord.length];
@@ -2827,7 +2846,27 @@
     // arrive while the logo is still being traced, others come late, from all directions and both ways round
     const build = 1.2 * k;
     const R = Math.min(innerWidth, innerHeight);
-    const chatter = CSS.supports?.('offset-path', "path('M0 0 L1 1')") ? Array.from({ length: lite() ? 30 : 64 }, (_, i) => {
+    const liteSpecks = () => Array.from({ length: 20 }, (_, i) => {
+      // lite: a speck spins round the centre while sliding in, so it still curves into the logo
+      const a0 = Math.random() * 360;
+      const a1 = a0 + (Math.random() < .5 ? 1 : -1) * (40 + Math.random() * 110);
+      const r = R * (.18 + Math.random() * .32);
+      const dur = build * (.3 + Math.random() * .45);
+      const d = Math.random() * (build - dur);
+      const c = ['#c08cff', '#5fd0ff', '#ffffff', '#aa5cc3', '#00a4dc'][i % 5];
+      return `<span class="js-jf-sp" style="--c:${c};transform:rotate(${a0.toFixed(0)}deg)" data-a0="${a0.toFixed(0)}" data-a1="${a1.toFixed(0)}" data-r="${r.toFixed(0)}" data-d="${(d * 1000).toFixed(0)}" data-t="${(dur * 1000).toFixed(0)}" data-e="${(.2 + Math.random() * .5).toFixed(2)}"><b style="transform:translateX(${r.toFixed(0)}px)"></b></span>`;
+    }).join('');
+    // Web Animations with fixed values run on the GPU; CSS keyframes that read per-speck variables don't.
+    const startLiteSpecks = (root) => root.querySelectorAll('.js-jf-sp').forEach((sp) => {
+      const o = sp.dataset;
+      const timing = { duration: +o.t, delay: +o.d, easing: `cubic-bezier(${o.e},0,.75,1)`, fill: 'forwards' };
+      sp.animate([{ transform: `rotate(${o.a0}deg)` }, { transform: `rotate(${o.a1}deg)` }], timing);
+      const b = sp.firstElementChild;
+      b.animate([{ transform: `translateX(${o.r}px) scaleX(1)` }, { transform: 'translateX(0px) scaleX(.35)' }], timing);
+      b.animate([{ opacity: 0 }, { opacity: .95, offset: .14 }, { opacity: 1, offset: .92 }, { opacity: 0 }],
+        { duration: +o.t, delay: +o.d, fill: 'forwards' });
+    });
+    const chatter = lite() ? liteSpecks() : CSS.supports?.('offset-path', "path('M0 0 L1 1')") ? Array.from({ length: 64 }, (_, i) => {
       const a = Math.random() * Math.PI * 2;
       const r = R * (.18 + Math.random() * .32);
       const side = (Math.random() < .5 ? 1 : -1) * (.4 + Math.random() * 1.1);
@@ -2861,6 +2900,7 @@
       if (started || !el.isConnected) return;
       started = performance.now();
       el.classList.add('go');
+      startLiteSpecks(el);
       if (ac && ac.state === 'running') jfScore(ac, ac.currentTime + .02, 'in', k, T);
     };
     // start once the black screen is actually on screen (and the audio is awake), never more than a moment late
@@ -2884,11 +2924,13 @@
       el.classList.add('flying');
       pillsArrive(false, D * .55 + 160); // the others wait out of sight, then rise in after the Jellyfin pill pops
       // the big logo pops: a little squeeze, a burst outward, gone; the name pops just after it
+      // lite skips the blur: transform and opacity alone stay smooth on a Raspberry Pi
+      const blur = (v) => (lite() ? {} : { filter: v });
       const pop = (node, delay) => node.animate([
-        { transform: 'scale(1)', opacity: 1, filter: 'blur(0)', offset: 0 },
-        { transform: 'scale(.9)', opacity: 1, filter: 'blur(0)', offset: .22, easing: 'cubic-bezier(.2,.9,.3,1.4)' },
-        { transform: 'scale(1.28)', opacity: 1, filter: 'blur(0)', offset: .55, easing: 'cubic-bezier(.4,0,1,1)' },
-        { transform: 'scale(1.7)', opacity: 0, filter: 'blur(5px)', offset: 1 },
+        { transform: 'scale(1)', opacity: 1, ...blur('blur(0)'), offset: 0 },
+        { transform: 'scale(.9)', opacity: 1, ...blur('blur(0)'), offset: .22, easing: 'cubic-bezier(.2,.9,.3,1.4)' },
+        { transform: 'scale(1.28)', opacity: 1, ...blur('blur(0)'), offset: .55, easing: 'cubic-bezier(.4,0,1,1)' },
+        { transform: 'scale(1.7)', opacity: 0, ...blur('blur(5px)'), offset: 1 },
       ], { duration: D * .62, delay, fill: 'forwards' });
       pop(el.querySelector('.js-jf-logo'), 0);
       pop(el.querySelector('.js-jf-name'), 60);
