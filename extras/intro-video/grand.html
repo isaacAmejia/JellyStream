@@ -18,16 +18,17 @@
   #aurora { position: absolute; inset: -20%; filter: blur(110px) saturate(120%); opacity: 0; }
   #aurora i { position: absolute; border-radius: 50%; mix-blend-mode: screen; }
   #vignette { position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(120% 90% at 50% 45%, transparent 45%, rgba(0,0,0,.55) 75%, #000 100%); }
+    /* gradients set in setupScene */ }
   #dust i { position: absolute; border-radius: 50%; opacity: 0;
     background: radial-gradient(circle, rgba(255,255,255,.75) 0%, rgba(210,200,255,.25) 35%, transparent 70%); }
 
-  /* ---------- light streaks ---------- */
-  #streaks { position: absolute; left: 50%; top: var(--cy); width: 0; height: 0; }
-  #streaks i { position: absolute; left: 0; top: 0; width: 44px; height: 3px; border-radius: 3px; opacity: 0;
-    offset-anchor: 100% 50%; offset-rotate: auto;
-    background: linear-gradient(to right, transparent, color-mix(in srgb, var(--c) 55%, transparent) 50%, var(--c) 85%, #fff);
-    filter: drop-shadow(0 0 6px var(--c)); }
+  /* ---------- particles that gather into the gem ---------- */
+  #motes { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  #motes > i { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; offset-anchor: 0 0; offset-rotate: auto; }
+  #motes b { position: absolute; right: 0; top: -1px; height: 2px; border-radius: 2px;
+    background: linear-gradient(to right, transparent, color-mix(in srgb, var(--c) 60%, transparent) 60%, var(--c)); }
+  #motes u { position: absolute; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, var(--c) 45%, transparent 72%); filter: drop-shadow(0 0 5px var(--c)); }
 
   /* ---------- the logo ---------- */
   #logo { position: absolute; left: 50%; top: var(--cy); width: var(--ls); height: var(--ls); margin: calc(var(--ls) * -.5556) 0 0 calc(var(--ls) * -.5); }
@@ -125,43 +126,69 @@ window.setupScene = () => {
   }
   world.appendChild(dust);
 
-  /* ---------- light streaks converging into the logo ---------- */
-  const streaks = html('<div id="streaks"></div>');
-  const R = Math.min(W, H);
-  for (let i = 0; i < 90; i++) {
-    const a = Math.random() * Math.PI * 2, r = R * rnd(.22, .62);
-    const side = (Math.random() < .5 ? 1 : -1) * rnd(.4, 1.6);
-    const p = (ang, rad) => `${(Math.cos(ang) * rad).toFixed(0)} ${(Math.sin(ang) * rad).toFixed(0)}`;
-    const path = `M${p(a, r)} C${p(a + side, r * rnd(.6, 1.1))} ${p(a + side * rnd(1.2, 2.2), r * rnd(.12, .4))} 0 ${(-4 * vmin).toFixed(0)}`;
-    const s = document.createElement('i');
-    s.style.offsetPath = `path('${path}')`;
-    s.style.setProperty('--c', ['#c08cff', '#5fd0ff', '#ffffff', '#aa5cc3', '#00a4dc', '#9fb2ff'][i % 6]);
-    streaks.appendChild(s);
-    const dur = rnd(600, 1300), delay = rnd(0, LAND - 250 - dur);
-    A(s, [{ offsetDistance: '0%', opacity: 0, scale: 1 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .9 }, { offsetDistance: '100%', opacity: 0, scale: .3 }],
-      { delay: Math.max(0, delay), duration: dur, easing: `cubic-bezier(${rnd(.2, .6).toFixed(2)},0,.75,1)` });
+  /* ---------- particles swirl in and gather into the shape of the gem (the logo's center) ---------- */
+  const scale = L.ls * vmin / 512;
+  // points on the gem's edge (so its shape reads clearly) and inside it, in the logo's 512-unit space
+  const pts = [];
+  {
+    const svg = html(`<svg width="512" height="512" style="position:absolute;visibility:hidden"><path d="${JF_IN}"/></svg>`);
+    document.body.appendChild(svg);
+    const gp = svg.firstElementChild, len = gp.getTotalLength(), bb = gp.getBBox();
+    for (let i = 0; i < 70; i++) { const q = gp.getPointAtLength(len * (i + Math.random() * .6) / 70); pts.push([q.x, q.y, 1]); }
+    const ctx = document.createElement('canvas').getContext('2d'), shape = new Path2D(JF_IN);
+    while (pts.length < 170) {
+      const x = rnd(bb.x, bb.x + bb.width), y = rnd(bb.y, bb.y + bb.height);
+      if (ctx.isPointInPath(shape, x, y)) pts.push([x, y, 0]);
+    }
+    svg.remove();
   }
-  world.appendChild(streaks);
+  const gx = pts.reduce((a, p) => a + p[0], 0) / pts.length, gy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  const toScreen = (x, y) => [W / 2 + (x - 256) * scale, L.cy * H / 100 - .5556 * L.ls * vmin + y * scale];
+  const [cx, cy] = toScreen(gx, gy);
+  const motes = html('<div id="motes"></div>');
+  const R = Math.max(W, H);
+  const colors = ['#c08cff', '#5fd0ff', '#ffffff', '#aa5cc3', '#00a4dc', '#9fb2ff'];
+  pts.forEach(([x, y, edge], i) => {
+    const [tx, ty] = toScreen(x, y);
+    // start far out, then curve inward on a shared swirl so the cloud spirals together and settles
+    const a = Math.random() * Math.PI * 2, r = R * rnd(.3, .7), spin = rnd(.9, 1.7);
+    const P = (ang, rad) => `${(cx + Math.cos(ang) * rad).toFixed(1)} ${(cy + Math.sin(ang) * rad).toFixed(1)}`;
+    const path = `M${P(a, r)} C${P(a + spin * .55, r * .75)} ${P(a + spin, r * .22)} ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+    const m = document.createElement('i'), tail = document.createElement('b'), dot = document.createElement('u');
+    const c = colors[i % 6], d = (edge ? rnd(5, 8) : rnd(3.5, 7)) * vmin / 10.8, tl = rnd(30, 80) * vmin / 10.8;
+    m.style.offsetPath = `path('${path}')`;
+    m.style.setProperty('--c', c);
+    Object.assign(dot.style, { width: `${d}px`, height: `${d}px`, left: `${-d / 2}px`, top: `${-d / 2}px` });
+    m.append(tail, dot);
+    motes.appendChild(m);
+    // arrivals build up over the last ~1.3 s before the chord: the gem fills in as they land
+    const arrive = LAND - 140 - Math.pow(Math.random(), .8) * 1250, dur = rnd(800, 1250), start = Math.max(0, arrive - dur);
+    A(m, [{ offsetDistance: '0%' }, { offsetDistance: '100%' }], { delay: start, duration: arrive - start, easing: 'cubic-bezier(.25,.15,.15,1)' });
+    A(m, [{ opacity: 0 }, { opacity: 1 }], { delay: start, duration: 220, easing: 'linear' });
+    A(tail, [{ width: `${tl}px`, opacity: .9 }, { width: `${tl}px`, opacity: .9, offset: .55 }, { width: '0px', opacity: 0 }], { delay: start, duration: arrive - start, easing: 'linear' });
+    // a small flare as each one settles into place
+    A(dot, [{ transform: 'scale(1)' }, { transform: 'scale(2.1)', offset: .35 }, { transform: 'scale(1)' }], { delay: arrive - 40, duration: 380, easing: 'ease-out' });
+    // the settled particles melt into the solid gem on the chord
+    OUT(m, [{ opacity: 1 }, { opacity: 0 }], { delay: LAND - 70, duration: 300 });
+  });
+  world.appendChild(motes);
 
   /* ---------- the logo ---------- */
-  const scale = L.ls * vmin / 512;
   const logoMarkup = (id) => `
     <div class="logo">
-      <svg class="px" id="${id}glowsvg" viewBox="0 0 512 512" style="transform:scale(${scale})"><defs>
+      <svg class="px glowsvg" id="${id}glowsvg" viewBox="0 0 512 512" style="transform:scale(${scale})"><defs>
         <linearGradient id="${id}g" x1="110" y1="213" x2="496" y2="436" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b36ae0"/><stop offset="1" stop-color="#14b4ec"/></linearGradient></defs>
         <g class="glow"><path d="${JF_OUT}" fill-rule="evenodd" fill="url(#${id}g)"/><path d="${JF_IN}" fill="url(#${id}g)"/></g></svg>
       <div class="px frost" style="transform:scale(${scale});clip-path:path(evenodd,'${JF_OUT}')"></div>
-      <svg class="px" viewBox="0 0 512 512" style="transform:scale(${scale});overflow:visible"><defs>
-        <linearGradient id="${id}s" x1="110" y1="213" x2="496" y2="436" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d9a2ff"/><stop offset="1" stop-color="#6fdcff"/></linearGradient>
+      <svg class="px coresvg" viewBox="0 0 512 512" style="transform:scale(${scale});overflow:visible"><defs>
         <linearGradient id="${id}core" x1="190" y1="210" x2="330" y2="360" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c58bff"/><stop offset=".55" stop-color="#7f86ff"/><stop offset="1" stop-color="#1ec0f0"/></linearGradient>
+        <linearGradient id="${id}cgloss" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".42" stop-color="#fff" stop-opacity=".18"/><stop offset=".44" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+        <g class="core" style="transform-box:fill-box;transform-origin:50% 60%"><path d="${JF_IN}" fill="url(#${id}core)"/>
+          <path d="${JF_IN}" fill="url(#${id}cgloss)"/></g></svg>
+      <svg class="px shell" viewBox="0 0 512 512" style="transform:scale(${scale});overflow:visible"><defs>
         <linearGradient id="${id}gloss" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".42" stop-color="#fff" stop-opacity=".18"/><stop offset=".44" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <linearGradient id="${id}band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-        <clipPath id="${id}clip"><path clip-rule="evenodd" d="${JF_OUT}"/><path d="${JF_IN}"/></clipPath>
-        <filter id="${id}bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-        <g class="trace" fill="none" filter="url(#${id}bloom)"><path d="${JF_OUT}" fill="none" stroke="url(#${id}s)" stroke-width="5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-          <path d="${JF_IN}" fill="none" stroke="url(#${id}s)" stroke-width="4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></g>
-        <g class="core" style="transform-box:fill-box;transform-origin:50% 60%"><path d="${JF_IN}" fill="url(#${id}core)"/>
-          <path d="${JF_IN}" fill="url(#${id}gloss)"/></g>
+        <clipPath id="${id}clip"><path clip-rule="evenodd" d="${JF_OUT}"/><path d="${JF_IN}"/></clipPath></defs>
         <g class="glass" clip-path="url(#${id}clip)"><rect width="512" height="512" fill="url(#${id}gloss)"/></g>
         <g class="rims"><path d="${JF_OUT}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.5"/>
           <path d="${JF_IN}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
@@ -181,22 +208,26 @@ window.setupScene = () => {
     if (parent !== world) Object.assign(name.style, { position: 'absolute', left: 0, right: 0, top: 'var(--ny)', textAlign: 'center', fontWeight: 600, fontSize: 'var(--ns)', letterSpacing: '-.015em', lineHeight: 1, whiteSpace: 'nowrap' });
     parent.append(logo, name);
     [...logo.children].forEach((c) => Object.assign(c.style, { position: 'absolute', inset: 0 }));
-    const glow = logo.querySelector('.glow'), frost = logo.querySelector('.frost'), traces = logo.querySelectorAll('.trace path');
+    const glow = logo.querySelector('.glow'), frost = logo.querySelector('.frost');
     const core = logo.querySelector('.core'), glass = logo.querySelector('.glass'), rims = logo.querySelector('.rims'), band = logo.querySelector('.band');
     Object.assign(frost.style, { WebkitBackdropFilter: 'blur(16px) saturate(180%) brightness(1.25)', backdropFilter: 'blur(16px) saturate(180%) brightness(1.25)',
       background: 'linear-gradient(140deg, rgba(190,120,230,.62) 0%, rgba(120,110,230,.45) 45%, rgba(0,170,225,.6) 100%)', inset: 'auto', left: 0, top: 0 });
     glow.parentElement.style.filter = 'blur(22px)';
 
-    // outline traced in light, then the trace fades as the glass fills
-    traces.forEach((t, i) => A(t, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { delay: 450 + i * 250, duration: 1450 - i * 150, easing: 'cubic-bezier(.65,0,.35,1)' }));
-    A(logo.querySelector('.trace'), [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: .15 }], { delay: 450, duration: 2600, easing: 'ease-out' });
-    // frosted glass body fills in
-    A(frost, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND - 450, duration: 700, easing: 'ease-out' });
-    A(glow, [{ opacity: 0 }, { opacity: .9, offset: .4 }, { opacity: .55 }], { delay: LAND - 300, duration: 1600 });
-    // the gem core drops in on the chord
-    A(core, [{ opacity: 0, transform: 'scale(.55)' }, { opacity: 1, transform: 'scale(1.06)', offset: .6 }, { opacity: 1, transform: 'scale(1)' }], { delay: LAND - 120, duration: 650 });
-    A(glass, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND - 100, duration: 900, easing: 'ease-out' });
-    A(rims, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND - 200, duration: 700, easing: 'ease-out' });
+    // the gem glows faintly as the particles gather, then turns solid on the chord with a flash
+    A(core, [{ opacity: 0 }, { opacity: .38, offset: .76 }, { opacity: 1, offset: .86 }, { opacity: 1 }], { delay: LAND - 1000, duration: 1300, easing: 'ease-in' });
+    A(core, [{ filter: 'brightness(1)', transform: 'scale(1)' }, { filter: 'brightness(2.1)', transform: 'scale(1.05)', offset: .18 }, { filter: 'brightness(1)', transform: 'scale(1)' }],
+      { delay: LAND - 80, duration: 800, easing: 'ease-out' });
+    // the glass body crystallizes outward from the gem
+    const S = scale, grow = (el) => {
+      const s0 = .86, t = (v) => (v * S * (1 - s0)).toFixed(2);
+      A(el, [{ transform: `translate(${t(gx)}px, ${t(gy)}px) scale(${S * s0})` }, { transform: `translate(0px, 0px) scale(${S})` }], { delay: LAND - 60, duration: 900, easing: 'cubic-bezier(.15,.8,.25,1)' });
+    };
+    [logo.querySelector('.glowsvg'), frost, logo.querySelector('.shell')].forEach(grow);
+    A(frost, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND - 60, duration: 650, easing: 'ease-out' });
+    A(glow, [{ opacity: 0 }, { opacity: .9, offset: .4 }, { opacity: .55 }], { delay: LAND - 120, duration: 1600 });
+    A(glass, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND - 40, duration: 900, easing: 'ease-out' });
+    A(rims, [{ opacity: 0 }, { opacity: 1 }], { delay: LAND - 60, duration: 650, easing: 'ease-out' });
     // a sheen of light across the glass
     A(band, [{ transform: 'translateX(0)' }, { transform: 'translateX(900px)' }], { delay: 3500, duration: 1300, easing: 'cubic-bezier(.45,0,.25,1)' });
 
@@ -239,12 +270,25 @@ window.setupScene = () => {
   A(flare2, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1)', offset: .2 }, { opacity: 0, transform: 'scale(1.3)' }], { delay: LAND - 80, duration: 1100 });
   A(ring, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: .75, transform: 'scale(1.05)', offset: .12 }, { opacity: 0, transform: 'scale(2.6)' }], { delay: LAND, duration: 1300, easing: 'cubic-bezier(.15,.7,.3,1)' });
 
-  const vignette = html('<div id="vignette"></div>');
-  world.appendChild(vignette);
 
   /* ---------- exit: slow camera push, everything fades to black ---------- */
   OUT(world, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.18)', opacity: 1, offset: .7 }, { transform: 'scale(1.22)', opacity: 0 }], { delay: EXIT, duration: END - EXIT - 150 });
   // and the backdrop itself goes to pure black, so JellyStream's fade to Home starts from black
+  // edge fade: each side eases smoothly to pure black over about 20vmin, so every edge is black
+  // and the video blends into black bars when the screen's shape doesn't match
+  const vig = html('<div id="vignette"></div>');
+  {
+    const F = 20 * vmin, n = 12;
+    const side = (dir, size) => {
+      const st = [];
+      for (let i = 0; i <= n; i++) { const t = i / n, al = Math.pow(1 - t, 2.2); st.push(`rgba(0,0,0,${al.toFixed(3)}) ${(t * F).toFixed(1)}px`); }
+      for (let i = n; i >= 0; i--) { const t = i / n, al = Math.pow(1 - t, 2.2); st.push(`rgba(0,0,0,${al.toFixed(3)}) ${(size - t * F).toFixed(1)}px`); }
+      return `linear-gradient(${dir}, ${st.join(', ')})`;
+    };
+    vig.style.background = [side('to right', W), side('to bottom', H),
+      'radial-gradient(closest-side, transparent 62%, rgba(0,0,0,.35) 100%)'].join(', ');
+  }
+  document.getElementById('stage').appendChild(vig);
   const black = document.createElement('div');
   Object.assign(black.style, { position: 'absolute', inset: 0, background: '#000', opacity: 0, pointerEvents: 'none' });
   document.getElementById('stage').appendChild(black);

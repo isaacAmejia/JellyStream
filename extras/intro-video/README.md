@@ -6,13 +6,16 @@ with JellyStream's Jellyfin soundtrack). `jellyfin-intro-mobile.mp4` is the same
 live, and still plays smoothly on a Raspberry Pi.
 
 - a slow aurora of purple and blue light in the dark, with soft glass dust drifting through it
-- dozens of light streaks swirl in and trace the logo's outline
-- the logo fills as frosted glass (blurring and tinting the light behind it), with a gloss, bright rims and a
-  glowing gem core that lands on the chord
+- a swarm of glowing particles spirals in and settles, one by one, into the shape of the logo's center gem,
+  which glows brighter as they gather and turns solid with a flash on the chord
+- the frosted-glass body then crystallizes outward from the gem (blurring and tinting the light behind it),
+  with a gloss and bright rims
 - an anamorphic lens flare, a flash and a frosted shock ring at the landing; a sheen sweeps across the glass
 - "Jellyfin" appears letter by letter, each one coming into focus from frosted to sharp, on a glass floor with
   a mirrored reflection
 - the ending: a slow camera push-in, the glass dissolves into frost, fade to black
+- every edge of the frame fades to pure black, so it blends into black bars when the screen's shape
+  doesn't match (a windowed browser, an ultrawide or a tablet)
 
 Upload them as the Jellyfin intro: JellyStream settings → Intros → Jellyfin → **TV / desktop** →
 `jellyfin-intro.mp4`, and **Phone** → `jellyfin-intro-mobile.mp4`.
